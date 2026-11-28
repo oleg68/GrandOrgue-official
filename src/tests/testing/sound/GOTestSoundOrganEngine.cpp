@@ -25,7 +25,9 @@
 #include "model/GOWindchest.h"
 #include "sound/GOSoundOrganEngine.h"
 #include "sound/buffer/GOSoundBufferPlanarMutable.h"
+#include "sound/dsp-kernels/GOSoundAmpModulation.h"
 #include "sound/effects/GOSoundShelfFilterProcessor.h"
+#include "sound/effects/GOSoundTremulantAmpProcessor.h"
 #include "sound/effects/GOSoundVibratoProcessor.h"
 #include "sound/playing/GOSoundAudioSection.h"
 #include "sound/processing/GOSoundProcessingChain.h"
@@ -813,10 +815,17 @@ void GOTestSoundOrganEngine::TestTremulantKeepsPhaseAcrossCommit() {
     task.NewRound();
     task.EnsureDone();
 
-    const float amplitude = task.GetAmplitude();
+    const uint16_t *pGain = task.GetAmpChunk();
 
-    minAmplitude = std::min(minAmplitude, amplitude);
-    maxAmplitude = std::max(maxAmplitude, amplitude);
+    GOAssert(pGain, "the engaged tremulant must publish the gains");
+    for (unsigned nFramesLeft = task.m_NFramesPerBuffer; nFramesLeft > 0;
+         --nFramesLeft) {
+      const float amplitude
+        = (float)*pGain++ / GOSoundAmpModulation::UNIT_AMP_F;
+
+      minAmplitude = std::min(minAmplitude, amplitude);
+      maxAmplitude = std::max(maxAmplitude, amplitude);
+    }
   }
   GOAssert(
     maxAmplitude > 1.1f && minAmplitude < 0.9f,
@@ -1096,7 +1105,7 @@ void GOTestSoundOrganEngine::TestPlayingSamplerFollowsProviderChanges() {
     "raising the tuning of a playing sample must alter its output");
 }
 
-void GOTestSoundOrganEngine::TestChainHoldsVibratoPerTremulant() {
+void GOTestSoundOrganEngine::TestChainHoldsTremulantProcessors() {
   // The indices are taken from the return values: the controller is shared
   // across the tests of this suite, so earlier tests may have added items
   std::unique_ptr<GOWindchest> oWindchest
@@ -1123,8 +1132,10 @@ void GOTestSoundOrganEngine::TestChainHoldsVibratoPerTremulant() {
     /* nAudioGroups */ 1, /* nAuxThreads */ 0, /* nOutputs */ 1);
   const GOSoundProcessingChain &chain = engine.GetWindchestChainAt(windchestN);
   unsigned nVibratoProcessors = 0;
+  unsigned nAmpProcessors = 0;
+  unsigned nAmpAfterVibrato = 0;
   unsigned nShelfProcessors = 0;
-  unsigned lastVibratoI = 0;
+  unsigned lastTremulantI = 0;
   unsigned firstShelfI = chain.GetNProcessors();
 
   for (unsigned n = chain.GetNProcessors(), processorI = 0; processorI < n;
@@ -1133,19 +1144,33 @@ void GOTestSoundOrganEngine::TestChainHoldsVibratoPerTremulant() {
 
     if (dynamic_cast<const GOSoundVibratoProcessor *>(&processor)) {
       nVibratoProcessors++;
-      lastVibratoI = processorI;
+      lastTremulantI = processorI;
+    } else if (dynamic_cast<const GOSoundTremulantAmpProcessor *>(&processor)) {
+      nAmpProcessors++;
+      lastTremulantI = processorI;
+      // The amplitude goes right after the vibrato of its tremulant
+      if (
+        processorI > 0
+        && dynamic_cast<const GOSoundVibratoProcessor *>(
+          &chain.GetProcessor(processorI - 1)))
+        nAmpAfterVibrato++;
     } else if (dynamic_cast<const GOSoundShelfFilterProcessor *>(&processor)) {
       nShelfProcessors++;
       firstShelfI = std::min(firstShelfI, processorI);
     }
   }
   GOAssert(
-    nVibratoProcessors == 2,
-    "one vibrato per non-Wave tremulant, none for a Wave one");
+    nVibratoProcessors == 2 && nAmpProcessors == 2,
+    "one vibrato and one amplitude processor per non-Wave tremulant, none for "
+    "a Wave one");
+  GOAssert(
+    nAmpAfterVibrato == 2,
+    "every amplitude processor must directly follow the vibrato of its "
+    "tremulant");
   GOAssert(nShelfProcessors == 1, "the shelf filter must stay");
   GOAssert(
-    lastVibratoI < firstShelfI,
-    "all the vibratos must precede the shelf filters");
+    lastTremulantI < firstShelfI,
+    "all the tremulant processors must precede the shelf filters");
 
   StopAndDestroyEngine();
 }
@@ -1169,5 +1194,5 @@ void GOTestSoundOrganEngine::run() {
   GO_RUN_TEST(TestTremulantKeepsPhaseAcrossCommit())
   GO_RUN_TEST(TestSamplerAudioReachesPlanarOutput())
   GO_RUN_TEST(TestChainReflectsWindchestEnclosures())
-  GO_RUN_TEST(TestChainHoldsVibratoPerTremulant())
+  GO_RUN_TEST(TestChainHoldsTremulantProcessors())
 }
