@@ -40,7 +40,7 @@ private:
   /** Reversing a ramp keeps the depth. */
   void TestReversalMidRamp();
 
-  /** Ramps of 0 frames switch the depth instantly. */
+  /** Ramps of 0 frames switch the depth within one round, without a step. */
   void TestInstantStartStop();
 
   /** The cursor follows the sum of the gains, with no drift. */
@@ -58,6 +58,13 @@ private:
    */
   void TestSwapOntoInstantStopDuringFallingRamp();
 
+  /**
+   * After a swap to another depth or to a form without amplitude modulation
+   * the gain goes from the last one to the new ones within one round, also
+   * when the swap comes inside the start ramp.
+   */
+  void TestSwapSmoothsAmplitude();
+
   /** No inf or NaN with ramps longer and shorter than a round. */
   void TestNoNaN();
 
@@ -74,6 +81,14 @@ private:
 
   /** A form without amplitude keeps the gain 1.0, the pitch works. */
   void TestNoAmplitude();
+
+  /** The gains of a round follow the loop frame by frame at the cursor of each
+   * frame: during the ramps and at the full depth. */
+  void TestAmpChunkPerFrame();
+
+  /** The amplitude and the pitch are read from one cursor: with loops of the
+   * same phase the chunks have the same shape frame by frame. */
+  void TestAmpAndPitchSameCursor();
 
 public:
   std::string GetName() override { return TEST_NAME; }
