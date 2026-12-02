@@ -1,3 +1,4 @@
+- Changed the amplitude modulation of synthesized tremulants to apply to release tails and to follow the pitch modulation in phase https://github.com/GrandOrgue/grandorgue/issues/709
 - Added the TremulantType=Lfo tremulant whose modulation shapes are read from a Hauptwerk-compatible LFO wav file https://github.com/GrandOrgue/grandorgue/issues/709
 - Raised the minimum number of samples per audio buffer from 1 to 2 https://github.com/GrandOrgue/grandorgue/issues/709
 - Fixed the audio output gain of exactly +40 dB being muted instead of applied
