@@ -40,6 +40,7 @@ set(go_tests
     sound/buffer/GOTestSoundTypedBufferLoopMonoManaged.cpp
     sound/dsp-kernels/GOTestPerfSoundLinearFaderCore.cpp
     sound/dsp-kernels/GOTestPerfSoundResample.cpp
+    sound/dsp-kernels/GOTestSoundAmpModulation.cpp
     sound/dsp-kernels/GOTestSoundConversions.cpp
     sound/dsp-kernels/GOTestSoundLinearFaderCore.cpp
     sound/dsp-kernels/GOTestSoundOnePoleFilter.cpp
@@ -49,6 +50,7 @@ set(go_tests
     sound/effects/GOTestPerfSoundVibratoProcessor.cpp
     sound/effects/GOTestSoundReverbProcessor.cpp
     sound/effects/GOTestSoundShelfFilterProcessor.cpp
+    sound/effects/GOTestSoundTremulantAmpProcessor.cpp
     sound/effects/GOTestSoundVibratoPitchRateCurve.cpp
     sound/effects/GOTestSoundVibratoProcessor.cpp
     sound/GOSoundTestSignals.cpp
@@ -61,6 +63,7 @@ set(go_tests
     sound/GOTestWaveFileBuilder.cpp
     sound/mappers/GOTestPerfSoundEnclosureShelfMapper.cpp
     sound/mappers/GOTestSoundEnclosureShelfMapper.cpp
+    sound/mappers/GOTestSoundTremulantAmpMapper.cpp
     sound/mappers/GOTestSoundTremulantVibratoMapper.cpp
     sound/playing/GOTestPerfSoundPlayingFader.cpp
     sound/playing/GOTestReleaseAlignTable.cpp
