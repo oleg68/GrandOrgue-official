@@ -9,6 +9,58 @@ include_directories(${ZLIB_INCLUDE_DIRS})
 include_directories(${CMAKE_CURRENT_BINARY_DIR}/go_defs.h)
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 
+include(${CMAKE_SOURCE_DIR}/cmake/CpuVariables.cmake)
+
+if(GO_CPU_REQUIRED)
+  # GrandOrgueCore must be compiled without GO_CPU_FLAGS (do not include
+  # AddCpuOptions.cmake here): go_check_cpu.cpp checks the CPU at start and must
+  # run on any CPU
+
+  # Generates go_check_cpu.cpp: the check of the features of GO_CPU_REQUIRED
+  set(GO_CPU_REQUIRED_CHECKS "")
+  foreach(_feature IN LISTS GO_CPU_REQUIRED)
+    if(GO_IS_ARMHF)
+      # neon -> HWCAP_NEON, vfpv4 -> HWCAP_VFPv4
+      string(TOUPPER "${_feature}" _hwcap)
+      string(REPLACE "VFPV" "VFPv" _hwcap "${_hwcap}")
+      set(_condition "!(getauxval(AT_HWCAP) & HWCAP_${_hwcap})")
+    else()
+      set(_condition "!__builtin_cpu_supports(\"${_feature}\")")
+    endif()
+    string(APPEND GO_CPU_REQUIRED_CHECKS
+      "  if (${_condition}) {\n"
+      "    if (isSupported)\n"
+      "      fputs(\"This GrandOrgue build requires a CPU with:\", stderr);\n"
+      "    fputs(\" ${_feature}\", stderr);\n"
+      "    isSupported = false;\n"
+      "  }\n")
+  endforeach()
+  if(NOT GO_IS_ARMHF)
+    # needed in constructors that run before libgcc's own
+    string(PREPEND GO_CPU_REQUIRED_CHECKS "  __builtin_cpu_init();\n")
+  endif()
+  configure_file(go_check_cpu.cpp.in
+    ${CMAKE_CURRENT_BINARY_DIR}/go_check_cpu.cpp @ONLY)
+
+  # The start check must run on any x86_64 CPU, even if the compiler targets a
+  # newer baseline by default (for example on Ubuntu 26.04), so it is compiled
+  # for the generic x86_64
+  if(GO_IS_X86_64)
+    include(CheckCXXCompilerFlag)
+    check_cxx_compiler_flag(-march=x86-64 GO_HAS_MARCH_X86_64)
+    if(GO_HAS_MARCH_X86_64)
+      # COMPILE_FLAGS instead of COMPILE_OPTIONS, which needs CMake 3.11
+      set_source_files_properties(
+        ${CMAKE_CURRENT_BINARY_DIR}/go_check_cpu.cpp
+        PROPERTIES COMPILE_FLAGS -march=x86-64)
+    endif()
+  endif()
+else()
+  # Nothing is checked at start, so there is no need for a CPU-independent core:
+  # it is built for the same CPU as the rest of GrandOrgue
+  include(${CMAKE_SOURCE_DIR}/cmake/AddCpuOptions.cmake)
+endif()
+
 set(src
 archive/GOArchive.cpp
 archive/GOArchiveCreator.cpp
@@ -57,6 +109,9 @@ GOWavPack.cpp
 GOWavPackWriter.cpp
 go_path.cpp
 )
+if(GO_CPU_REQUIRED)
+  list(APPEND src ${CMAKE_CURRENT_BINARY_DIR}/go_check_cpu.cpp)
+endif()
 
 BUILD_LIBRARY(GrandOrgueCore ${src})
 target_link_libraries(GrandOrgueCore ${wxWidgets_LIBRARIES} ${WAVPACK_LIBRARIES} ${ZLIB_LIBRARIES})
