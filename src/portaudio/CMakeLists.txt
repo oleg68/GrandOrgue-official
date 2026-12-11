@@ -63,6 +63,7 @@ if (WIN32)
    if (RTAUDIO_USE_ASIO)
       add_definitions(-DPA_USE_ASIO -D_WIN32_WINNT=0x0501 -DWINVER=0x0501)
       include_directories(
+        "${ASIO_SDK_DIR}"
 	"${ASIO_SDK_DIR}/common"
         "${ASIO_SDK_DIR}/host"
 	"${ASIO_SDK_DIR}/host/pc"
