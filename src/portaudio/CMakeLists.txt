@@ -69,6 +69,13 @@ if (WIN32)
 	"${ASIO_SDK_DIR}/host/pc"
       )
       set(PortAudio_Sources ${PortAudio_Sources} ${CMAKE_SOURCE_DIR}/submodules/PortAudio/src/hostapi/asio/iasiothiscallresolver.cpp ${CMAKE_SOURCE_DIR}/submodules/PortAudio/src/hostapi/asio/pa_asio.cpp)
+      # ASIO SDK 2.3.5 changed ASIOInt32 from long to int32_t, while PortAudio
+      # still passes long arguments and callbacks. Both types are 32-bit in the
+      # win64 builds, so the ABI matches and -fpermissive only turns the C++
+      # type-conversion errors into warnings
+      set_source_files_properties(
+        "${CMAKE_SOURCE_DIR}/submodules/PortAudio/src/hostapi/asio/pa_asio.cpp"
+        PROPERTIES COMPILE_FLAGS "-fpermissive")
    endif ()
 
    if (RTAUDIO_USE_WMME)

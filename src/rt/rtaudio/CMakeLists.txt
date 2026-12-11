@@ -28,6 +28,12 @@ if (WIN32)
       "${ASIO_SDK_DIR}/common/asio.cpp"
       "${RTAUDIO_SRC_DIR}/include/iasiothiscallresolver.cpp"
     )
+    # ASIO SDK 2.3.5 changed ASIOInt32 from long to int32_t, while RtAudio
+    # still passes long arguments and callbacks. Both types are 32-bit in the
+    # win64 builds, so the ABI matches and -fpermissive only turns the C++
+    # type-conversion errors into warnings
+    set_source_files_properties(
+      "${RTAUDIO_SRC_DIR}/RtAudio.cpp" PROPERTIES COMPILE_FLAGS "-fpermissive")
   endif ()
 endif ()
 
