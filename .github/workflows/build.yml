@@ -168,15 +168,15 @@ jobs:
             build_on: linux
             wx_version: wx32
 
-          - run_on: ubuntu-22.04
-            for: linux-aarch64
+          - run_on: ubuntu-22.04-arm
+            for: linux
             prepare: "debian-based"
             build_on: linux
             wx_version: wx30
             pkg_suffix: wx30
 
-          - run_on: ubuntu-22.04
-            for: linux-aarch64
+          - run_on: ubuntu-22.04-arm
+            for: linux
             prepare: "debian-based"
             build_on: linux
             wx_version: wx32
