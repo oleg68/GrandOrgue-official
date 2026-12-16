@@ -76,6 +76,9 @@
 #include "testing/sound/mappers/GOTestPerfSoundEnclosureShelfMapper.h"
 #include "testing/sound/mappers/GOTestSoundEnclosureShelfMapper.h"
 #include "testing/sound/playing/GOTestPerfSoundPlayingFader.h"
+#include "testing/sound/playing/GOTestPerfSoundSamplerPlayer.h"
+#include "testing/sound/playing/GOTestPerfSoundStream.h"
+#include "testing/sound/playing/GOTestPerfSoundToneBalanceFilter.h"
 #include "testing/sound/playing/GOTestReleaseAlignTable.h"
 #include "testing/sound/playing/GOTestSoundItemAccessor.h"
 #include "testing/sound/playing/GOTestSoundPlayingFader.h"
@@ -304,7 +307,9 @@ int main(int argc, char *argv[]) {
   GOTestSoundPlayingFader testSoundPlayingFader;
   GOTestPerfSoundPlayingFader testPerfSoundPlayingFader;
   GOTestSoundSampler testSoundSampler;
+  GOTestPerfSoundSamplerPlayer testPerfSoundSamplerPlayer;
   GOTestSoundStream testSoundStream;
+  GOTestPerfSoundStream testPerfSoundStream;
   GOTestSoundConversions testSoundConversions;
   GOTestSoundLinearFaderCore testSoundLinearFaderCore;
   GOTestPerfSoundLinearFaderCore testPerfSoundLinearFaderCore;
@@ -312,6 +317,7 @@ int main(int argc, char *argv[]) {
   GOTestSoundResample testSoundResample;
   GOTestPerfSoundResample testPerfSoundResample;
   GOTestSoundToneBalanceFilter testSoundToneBalanceFilter;
+  GOTestPerfSoundToneBalanceFilter testPerfSoundToneBalanceFilter;
   GOTestSoundTremulantProviderSynth testSoundTremulantProviderSynth;
   GOTestSoundReverb testSoundReverb;
   GOTestSoundReverbProcessor testSoundReverbProcessor;
