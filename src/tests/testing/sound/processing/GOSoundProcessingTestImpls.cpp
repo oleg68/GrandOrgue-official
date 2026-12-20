@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cassert>
 
+#include "sound/buffer/GOSoundBufferMutableMono.h"
 #include "sound/buffer/GOSoundBufferPlanarMutable.h"
 
 GOAddConstProcessor::GOAddConstProcessor(
