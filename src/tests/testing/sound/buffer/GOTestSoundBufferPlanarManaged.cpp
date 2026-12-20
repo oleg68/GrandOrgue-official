@@ -7,6 +7,7 @@
 
 #include "GOTestSoundBufferPlanarManaged.h"
 
+#include "sound/buffer/GOSoundBufferPlanar.h"
 #include "sound/buffer/GOSoundBufferPlanarManaged.h"
 
 #include "GOTestScope.h"
