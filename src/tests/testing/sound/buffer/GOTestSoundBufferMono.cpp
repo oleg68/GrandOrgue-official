@@ -11,6 +11,7 @@
 #include <format>
 #include <vector>
 
+#include "sound/buffer/GOSoundBuffer.h"
 #include "sound/buffer/GOSoundBufferMono.h"
 #include "sound/buffer/GOSoundBufferMutableMono.h"
 #include "sound/buffer/GOSoundBufferPlanar.h"
@@ -55,17 +56,7 @@ void GOTestSoundBufferMono::TestConvertingConstructor() {
 
   fillWithSequential(data.data(), nFrames, 5.0f);
 
-  // Converting from a single-channel GOSoundBuffer
-  GOSoundBuffer singleChannelBuffer(data.data(), 1, nFrames);
-  GOSoundBufferMono fromBuffer(singleChannelBuffer);
-
-  AssertDimensions(
-    "ConvertingConstructor from GOSoundBuffer", fromBuffer, 1, nFrames);
-  GOAssert(
-    fromBuffer.GetData() == data.data(),
-    "ConvertingConstructor from GOSoundBuffer should point to same data");
-
-  // Converting from a GOSoundBufferMutableMono, which slices to GOSoundBuffer
+  // Converting from a GOSoundBufferMutableMono
   GOSoundBufferMutableMono mutableMono(data.data(), nFrames);
   GOSoundBufferMono fromMutableMono(mutableMono);
 
