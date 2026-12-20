@@ -10,6 +10,7 @@
 #include <cmath>
 #include <iostream>
 
+#include "sound/buffer/GOSoundBuffer.h"
 #include "sound/buffer/GOSoundBufferMutable.h"
 #include "sound/buffer/GOSoundBufferPlanarMutable.h"
 

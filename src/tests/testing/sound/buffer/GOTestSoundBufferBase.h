@@ -137,8 +137,8 @@ protected:
   // Rule-of-5 / Resize() / Swap() cases common to every owning buffer
   // (GOSoundBufferManaged and GOSoundBufferPlanarManaged mirror each
   // other's constructors, assignment operators, Resize() and Swap() one for
-  // one, via the shared GOSoundBufferManagedBase template), so each case is
-  // written once instead of once per memory layout. ManagedType is the
+  // one, via the shared GOSoundTypedBufferManagedBase template), so each case
+  // is written once instead of once per memory layout. ManagedType is the
   // owning buffer under test; ViewType is the read-only view type accepted
   // by its copy constructor/assignment (GOSoundBuffer or
   // GOSoundBufferPlanar).
