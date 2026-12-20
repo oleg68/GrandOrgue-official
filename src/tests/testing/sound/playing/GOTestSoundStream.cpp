@@ -1,5 +1,5 @@
 /*
- * Copyright 2009-2026 GrandOrgue contributors (see AUTHORS)
+ * Copyright 2009-2027 GrandOrgue contributors (see AUTHORS)
  * License GPL-2.0 or later
  * (https://www.gnu.org/licenses/old-licenses/gpl-2.0.html).
  */
@@ -21,6 +21,7 @@
 #include "loader/GOFileStore.h"
 #include "loader/cache/GOCache.h"
 #include "loader/cache/GOCacheWriter.h"
+#include "sound/buffer/GOSoundBuffer.h"
 #include "sound/buffer/GOSoundBufferMutable.h"
 #include "sound/playing/GOSoundAudioSection.h"
 #include "sound/playing/GOSoundStream.h"
