@@ -21,6 +21,7 @@
 #include "loader/GOFileStore.h"
 #include "loader/cache/GOCache.h"
 #include "loader/cache/GOCacheWriter.h"
+#include "sound/buffer/GOSoundBuffer.h"
 #include "sound/buffer/GOSoundBufferMutable.h"
 #include "sound/playing/GOSoundAudioSection.h"
 #include "sound/playing/GOSoundStream.h"
