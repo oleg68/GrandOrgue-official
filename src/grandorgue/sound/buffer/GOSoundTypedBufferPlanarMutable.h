@@ -12,7 +12,7 @@
 #include <cstdint>
 
 #include "GOSoundTypedBuffer.h"
-#include "GOSoundTypedBufferMutable.h"
+#include "GOSoundTypedBufferMutableBase.h"
 #include "GOSoundTypedBufferMutableMono.h"
 #include "GOSoundTypedBufferPlanar.h"
 
@@ -24,20 +24,22 @@
  * It also has methods for manipulating sound in the buffer: filling with
  * silence, copying/adding from another planar buffer or one of its
  * channels, and converting to/from an interleaved buffer. The whole-buffer
- * operations reuse the shared static templates of GOSoundTypedBufferMutable
- * (fillWithSilence(), copyFrom(), addFrom()); the per-channel operations
- * reuse them too, indirectly, by delegating to the mono view returned by
- * GetChannelBuffer(), whose CopyFrom()/AddFrom() are the very same
- * GOSoundTypedBufferMutable methods (GOSoundTypedBufferMutableMono adds
+ * operations come from GOSoundTypedBufferMutableBase; the per-channel
+ * operations reuse them too, indirectly, by delegating to the mono view
+ * returned by GetChannelBuffer(), whose CopyFrom()/AddFrom() are the very same
+ * GOSoundTypedBufferMutableBase methods (GOSoundTypedBufferMutableMono adds
  * nothing but the interleaved-conversion helpers).
  *
  * @tparam T the type of one value (item), for example float
  */
 template <typename T>
-class GOSoundTypedBufferPlanarMutable : public GOSoundTypedBufferPlanar<T> {
+class GOSoundTypedBufferPlanarMutable
+  : public GOSoundTypedBufferMutableBase<GOSoundTypedBufferPlanar<T>> {
+  using Base = GOSoundTypedBufferMutableBase<GOSoundTypedBufferPlanar<T>>;
+
 public:
   // The read-only counterpart
-  using ReadOnlyBuffer = GOSoundTypedBufferPlanar<T>;
+  using ReadOnlyBuffer = typename Base::ReadOnlyBuffer;
 
   /**
    * Constructor for a mutable planar buffer.
@@ -47,7 +49,7 @@ public:
    */
   inline GOSoundTypedBufferPlanarMutable(
     T *pData, unsigned nChannels, unsigned nFrames)
-    : ReadOnlyBuffer(pData, nChannels, nFrames) {}
+    : Base(pData, nChannels, nFrames) {}
 
   inline GOSoundTypedBufferPlanarMutable(
     const GOSoundTypedBufferPlanarMutable &srcBuffer)
@@ -70,18 +72,9 @@ public:
 
 protected:
   // Subclasses may create an invalid instance and then they may call Assign
-  inline GOSoundTypedBufferPlanarMutable() : ReadOnlyBuffer() {}
+  inline GOSoundTypedBufferPlanarMutable() : Base() {}
 
 public:
-  // Un-hide the const overload of GetData() inherited from
-  // GOSoundTypedBufferPlanar, so calling GetData() on a const
-  // GOSoundTypedBufferPlanarMutable (or subclass) reference resolves to it
-  // instead of failing to find an accessible overload.
-  using ReadOnlyBuffer::GetData;
-
-  /** @return Mutable pointer to the underlying channel-major data */
-  inline T *GetData() { return const_cast<T *>(ReadOnlyBuffer::GetData()); }
-
   // Un-hide the const overload of GetChannelBuffer() inherited from
   // GOSoundTypedBufferPlanar
   using ReadOnlyBuffer::GetChannelBuffer;
@@ -92,15 +85,9 @@ public:
    * @return A mutable view of the frames of the given channel
    */
   inline GOSoundTypedBufferMutableMono<T> GetChannelBuffer(unsigned channelI) {
-    assert(channelI < ReadOnlyBuffer::m_NChannels);
+    assert(channelI < Base::m_NChannels);
     return GOSoundTypedBufferMutableMono<T>(
-      GetData() + channelI * ReadOnlyBuffer::m_NFrames,
-      ReadOnlyBuffer::m_NFrames);
-  }
-
-  /** Fill the entire buffer (all channels) with zeros (silence). */
-  inline void FillWithSilence() {
-    GOSoundTypedBufferMutable<T>::fillWithSilence(*this);
+      Base::GetData() + channelI * Base::m_NFrames, Base::m_NFrames);
   }
 
   /**
@@ -111,11 +98,10 @@ public:
    *   planar/interleaved conversion is not supported.
    */
   inline void DeinterleaveFrom(const GOSoundTypedBuffer<T> &srcBuffer) {
-    GOSoundTypedBufferMutable<T>::assertBuffersCompatible(*this, srcBuffer);
-    GOSoundTypedBufferMutable<T>::assertBuffersDisjoint(*this, srcBuffer);
+    Base::assertBuffersCompatible(*this, srcBuffer);
+    Base::assertBuffersDisjoint(*this, srcBuffer);
 
-    for (unsigned channelI = 0, n = ReadOnlyBuffer::m_NChannels; channelI < n;
-         ++channelI)
+    for (unsigned channelI = 0, n = Base::m_NChannels; channelI < n; ++channelI)
       GetChannelBuffer(channelI).CopyChannelFrom(srcBuffer, channelI);
   }
 
@@ -128,21 +114,11 @@ public:
    *   planar/interleaved conversion is not supported.
    */
   inline void AddDeinterleavedFrom(const GOSoundTypedBuffer<T> &srcBuffer) {
-    GOSoundTypedBufferMutable<T>::assertBuffersCompatible(*this, srcBuffer);
-    GOSoundTypedBufferMutable<T>::assertBuffersDisjoint(*this, srcBuffer);
+    Base::assertBuffersCompatible(*this, srcBuffer);
+    Base::assertBuffersDisjoint(*this, srcBuffer);
 
-    for (unsigned channelI = 0, n = ReadOnlyBuffer::m_NChannels; channelI < n;
-         ++channelI)
+    for (unsigned channelI = 0, n = Base::m_NChannels; channelI < n; ++channelI)
       GetChannelBuffer(channelI).AddChannelFrom(srcBuffer, channelI);
-  }
-
-  /**
-   * Copy audio data from another planar buffer.
-   * Both buffers must have the same number of channels and frames.
-   * @param srcBuffer Source buffer to copy from
-   */
-  inline void CopyFrom(const ReadOnlyBuffer &srcBuffer) {
-    GOSoundTypedBufferMutable<T>::copyFrom(*this, srcBuffer);
   }
 
   /**
@@ -159,28 +135,6 @@ public:
     unsigned dstChannelI) {
     GetChannelBuffer(dstChannelI)
       .CopyFrom(srcBuffer.GetChannelBuffer(srcChannelI));
-  }
-
-  /**
-   * Add audio data from another planar buffer.
-   * Both buffers must have the same number of channels and frames.
-   * @param srcBuffer Source buffer to add from
-   */
-  inline void AddFrom(const ReadOnlyBuffer &srcBuffer) {
-    GOSoundTypedBufferMutable<T>::addFrom(*this, srcBuffer);
-  }
-
-  /**
-   * Add audio data from another planar buffer with coefficient.
-   * Both buffers must have the same number of channels and frames.
-   * For an integer T the sum of the destination item and the product of the
-   * source item and coeff is computed in float and converted back to T with
-   * truncation toward zero.
-   * @param srcBuffer Source buffer to add from
-   * @param coeff Multiply source frames by this coefficient before adding
-   */
-  inline void AddFrom(const ReadOnlyBuffer &srcBuffer, float coeff) {
-    GOSoundTypedBufferMutable<T>::addFrom(*this, srcBuffer, coeff);
   }
 
   /**

@@ -25,6 +25,9 @@
 using Sample = int16_t;
 
 // Instantiate all members of every template for an integer item type
+template class GOSoundTypedBufferData<Sample>;
+template class GOSoundTypedBufferMutableBase<GOSoundTypedBuffer<Sample>>;
+template class GOSoundTypedBufferMutableBase<GOSoundTypedBufferPlanar<Sample>>;
 template class GOSoundTypedBuffer<Sample>;
 template class GOSoundTypedBufferMutable<Sample>;
 template class GOSoundTypedBufferMono<Sample>;
@@ -289,6 +292,35 @@ void GOTestSoundTypedBuffer::TestMonoSubBuffers() {
     "Mono GetSubBuffer");
 }
 
+void GOTestSoundTypedBuffer::TestItems() {
+  Sample items[6] = {1, 2, 3, 4, 5, 6};
+  GOSoundTypedBufferMutable<Sample> interleaved(items, 2, 3);
+  const auto view = std::as_const(interleaved).GetItems();
+
+  GOAssert(view.data() == items && view.size() == 6, "interleaved GetItems");
+
+  for (Sample &item : interleaved.GetItems())
+    item *= 2;
+  GOAssert(items[0] == 2 && items[5] == 12, "GetItems modifies the buffer");
+
+  GOSoundTypedBufferPlanarMutable<Sample> planar(items, 3, 2);
+
+  planar.FillWith({1, 2, 3, 4, 5, 6});
+  GOAssert(planar.GetChannelBuffer(2).GetData()[0] == 5, "planar FillWith");
+  GOAssert(planar.GetItems().size() == 6, "planar GetItems: all channels");
+
+  const auto monoItems
+    = planar.GetChannelBuffer(1).GetSubBuffer(1, 1).GetItems();
+
+  GOAssert(
+    monoItems.data() == items + 3 && monoItems.size() == 1,
+    "mono sub-buffer GetItems");
+
+  const GOSoundTypedBufferManaged<Sample> empty;
+
+  GOAssert(empty.GetItems().empty(), "GetItems of an empty buffer");
+}
+
 void GOTestSoundTypedBuffer::TestTypeTraits() {
   // There is deliberately no conversion from an arbitrary GOSoundBuffer
   static_assert(
@@ -309,5 +341,6 @@ void GOTestSoundTypedBuffer::run() {
   GO_RUN_TEST(TestManagedResizeAndMove())
   GO_RUN_TEST(TestNBytesAndMacros())
   GO_RUN_TEST(TestMonoSubBuffers())
+  GO_RUN_TEST(TestItems())
   GO_RUN_TEST(TestTypeTraits())
 }

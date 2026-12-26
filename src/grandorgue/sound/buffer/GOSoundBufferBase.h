@@ -62,6 +62,75 @@ public:
   inline unsigned GetNItems() const {
     return getNItems(m_NChannels, m_NFrames);
   }
+
+protected:
+  /**
+   * Asserts that a range of frames lies within this buffer.
+   * @param firstFrameIndex Index of the first frame of the range
+   * @param nFrames Number of frames in the range
+   */
+  inline void AssertFrameRange(
+    unsigned firstFrameIndex, unsigned nFrames) const {
+    assert(firstFrameIndex <= m_NFrames);
+    assert(nFrames <= m_NFrames - firstFrameIndex);
+  }
+
+  /**
+   * Asserts that two buffers (interleaved or planar, any mix) are valid and
+   * have the same number of channels and frames. Shared by the interleaved and
+   * planar buffers so the whole-buffer compatibility check is not duplicated
+   * between the two hierarchies.
+   * @param bufferA First buffer to check
+   * @param bufferB Second buffer to check
+   */
+  template <typename BufferAType, typename BufferBType>
+  static inline void assertBuffersCompatible(
+    const BufferAType &bufferA, const BufferBType &bufferB) {
+    assert(bufferA.IsValid());
+    assert(bufferB.IsValid());
+    assert(bufferA.GetNChannels() == bufferB.GetNChannels());
+    assert(bufferA.GetNFrames() == bufferB.GetNFrames());
+  }
+
+  /**
+   * Asserts that a per-channel copy/add between two buffers (interleaved or
+   * planar, any mix) is valid: both buffers are valid, they have the same
+   * number of frames, and the channel indices are in range. Shared by the
+   * interleaved and planar buffers.
+   * @param bufferA First buffer to check
+   * @param channelAI Channel index (0-based) in bufferA
+   * @param bufferB Second buffer to check
+   * @param channelBI Channel index (0-based) in bufferB
+   */
+  template <typename BufferAType, typename BufferBType>
+  static inline void assertChannelsCompatible(
+    const BufferAType &bufferA,
+    unsigned channelAI,
+    const BufferBType &bufferB,
+    unsigned channelBI) {
+    assert(bufferA.IsValid());
+    assert(bufferB.IsValid());
+    assert(bufferA.GetNFrames() == bufferB.GetNFrames());
+    assert(channelAI < bufferA.GetNChannels());
+    assert(channelBI < bufferB.GetNChannels());
+  }
+
+  /**
+   * Asserts that two buffers (interleaved or planar, any mix) do not
+   * overlap in memory. Shared by the interleaved and planar buffers to guard
+   * cross-layout conversions (InterleaveTo(), DeinterleaveFrom(),
+   * AddDeinterleavedFrom()), which cannot be done correctly in place.
+   * @param bufferA First buffer to check
+   * @param bufferB Second buffer to check
+   */
+  template <typename BufferAType, typename BufferBType>
+  static inline void assertBuffersDisjoint(
+    const BufferAType &bufferA, const BufferBType &bufferB) {
+    const auto *pA = reinterpret_cast<const char *>(bufferA.GetData());
+    const auto *pB = reinterpret_cast<const char *>(bufferB.GetData());
+
+    assert(pA + bufferA.GetNBytes() <= pB || pB + bufferB.GetNBytes() <= pA);
+  }
 };
 
 #endif /* GOSOUNDBUFFERBASE_H */

@@ -81,7 +81,7 @@ public:
    */
   inline GOSoundTypedBufferMutableMono GetSubBuffer(
     unsigned firstFrameIndex, unsigned nFrames) {
-    assert(firstFrameIndex + nFrames <= Base::GetNFrames());
+    Base::AssertFrameRange(firstFrameIndex, nFrames);
     return GOSoundTypedBufferMutableMono(
       Base::GetData()
         + firstFrameIndex, // Mono buffer: frame index = item index
