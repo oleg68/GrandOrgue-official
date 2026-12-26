@@ -11,8 +11,6 @@
 #include <memory>
 #include <utility>
 
-#include "GOSoundTypedBufferMutable.h"
-
 /**
  * Shared implementation of an owning (heap-allocated) sound buffer. Used as
  * the base of both GOSoundTypedBufferManaged (interleaved,
@@ -86,8 +84,7 @@ protected:
    *   Resize() may free/reallocate it before the data is copied.
    */
   void CopyDataFrom(const ReadOnlyBuffer &srcBuffer) {
-    GOSoundTypedBufferMutable<typename MutableBufferType::Item>::
-      assertBuffersDisjoint(*this, srcBuffer);
+    MutableBufferType::assertBuffersDisjoint(*this, srcBuffer);
     Resize(srcBuffer.GetNChannels(), srcBuffer.GetNFrames());
     // After Resize, both buffers have same validity: either both valid or
     // both invalid
