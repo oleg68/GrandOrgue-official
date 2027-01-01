@@ -12,6 +12,8 @@
 #include <numeric>
 #include <vector>
 
+#include "sound/buffer/GOSoundBufferStereoMutable.h"
+
 #include "GOTestScope.h"
 
 const std::string GOTestSoundBufferMonoMutable::TEST_NAME
@@ -262,6 +264,34 @@ void GOTestSoundBufferMonoMutable::TestEdgeCases() {
       std::format("Left channel frame {} mismatch", frameI));
 }
 
+void GOTestSoundBufferMonoMutable::TestIndexingAndConversion() {
+  float items[3] = {1.0f, 2.0f, 3.0f};
+  GOSoundBufferMonoMutable buffer(items, 3);
+
+  buffer[1] = 9.0f;
+  GOAssert(items[1] == 9.0f, "operator[] writes to the memory");
+
+  const GOSoundBufferMonoMutable &constBuffer = buffer;
+
+  GOAssert(constBuffer[2] == 3.0f, "const operator[]");
+
+  const GOSoundTypedBufferMono<float> readOnly = buffer;
+
+  GOAssert(
+    readOnly.GetData() == items && readOnly.GetNFrames() == 3,
+    "conversion to the read-only buffer shares the data");
+}
+
+void GOTestSoundBufferMonoMutable::TestCopyChannelFromStereo() {
+  GO_DECLARE_LOCAL_SOUND_BUFFER_STEREO(stereo, 2)
+  GO_DECLARE_LOCAL_SOUND_BUFFER_MONO(mono, 2)
+
+  stereo.FillWith({10.0f, 20.0f, 30.0f, 40.0f});
+  mono.CopyChannelFrom(stereo, 1);
+
+  GOAssert(mono[0] == 20.0f && mono[1] == 40.0f, "CopyChannelFrom() stereo");
+}
+
 void GOTestSoundBufferMonoMutable::run() {
   GO_RUN_TEST(TestConstructorAndBasicProperties())
   GO_RUN_TEST(TestGetSubBuffer())
@@ -269,4 +299,6 @@ void GOTestSoundBufferMonoMutable::run() {
   GO_RUN_TEST(TestAddChannelFrom())
   GO_RUN_TEST(TestInvalidBuffer())
   GO_RUN_TEST(TestEdgeCases())
+  GO_RUN_TEST(TestIndexingAndConversion())
+  GO_RUN_TEST(TestCopyChannelFromStereo())
 }
