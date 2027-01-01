@@ -1,6 +1,6 @@
 /*
  * Copyright 2006 Milan Digital Audio LLC
- * Copyright 2024-2026 GrandOrgue contributors (see AUTHORS)
+ * Copyright 2024-2027 GrandOrgue contributors (see AUTHORS)
  * License GPL-2.0 or later
  * (https://www.gnu.org/licenses/old-licenses/gpl-2.0.html).
  */
@@ -22,13 +22,16 @@ unsigned GOTestPerfSoundBufferBase::getOpaqueSize(unsigned bufferSize) {
 
 unsigned GOTestPerfSoundBufferBase::GetNIterations(
   unsigned bufferSize, unsigned nItemsPerFrame, double mItemsPerSecond) const {
+  const double minMeasurementSeconds = GetMinMeasurementSeconds();
+
   assert(bufferSize > 0);
   assert(nItemsPerFrame > 0);
+  assert(minMeasurementSeconds > 0.0);
 
   // double: the frames of a fast operation may exceed the unsigned range
   const double nFramesPerSecond
     = mItemsPerSecond / static_cast<double>(nItemsPerFrame);
-  const double nMinFrames = nFramesPerSecond * 1e6 * MIN_MEASUREMENT_SECONDS;
+  const double nMinFrames = nFramesPerSecond * 1e6 * minMeasurementSeconds;
   const double nFrames = std::max<double>(GetNFrames(), nMinFrames);
   const double nIterations = nFrames / bufferSize;
 
