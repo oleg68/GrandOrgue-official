@@ -7,7 +7,6 @@
 
 #include "GOTestPerfSoundBufferMutable.h"
 
-#include <cmath>
 #include <iostream>
 
 #include "sound/buffer/GOSoundBuffer.h"
@@ -253,28 +252,6 @@ static constexpr GOTestPerfSoundBufferBaseline BASELINE_ADD_CHANNEL_FROM_MONO[]
 #endif
 };
 
-// Helper function to fill buffer with sine wave signal
-// Each channel gets a different frequency to make data more realistic
-static void fill_with_sine_wave(GOSoundBufferMutable &buffer) {
-  constexpr double PI = 3.14159265358979323846;
-  constexpr double baseFrequency = 440.0; // A4 note
-  constexpr double frameRate = 48000.0;
-
-  const unsigned nChannels = buffer.GetNChannels();
-  const unsigned nFrames = buffer.GetNFrames();
-  GOSoundBuffer::Item *pData = buffer.GetData();
-
-  for (unsigned frameI = 0; frameI < nFrames; ++frameI) {
-    for (unsigned channelI = 0; channelI < nChannels; ++channelI) {
-      // Different frequency for each channel
-      double frequency = baseFrequency * (channelI + 1);
-      double phase = 2.0 * PI * frequency * frameI / frameRate;
-
-      *pData++ = static_cast<float>(std::sin(phase));
-    }
-  }
-}
-
 void GOTestPerfSoundBufferMutable::TestPerfFillWithSilence() {
   std::cout << "\nPerformance test: FillWithSilence\n";
 
@@ -283,7 +260,7 @@ void GOTestPerfSoundBufferMutable::TestPerfFillWithSilence() {
     // Use macro to declare local buffer on stack
     GO_DECLARE_LOCAL_SOUND_BUFFER(buffer, NUM_CHANNELS, baseline.m_BufferSize)
 
-    fill_with_sine_wave(buffer);
+    fillWithSineWave(buffer);
 
     // The view gets a size the optimizer cannot prove constant: see
     // getOpaqueSize(). Without it, the compiler fully unrolls
@@ -308,7 +285,7 @@ void GOTestPerfSoundBufferMutable::TestPerfCopyFrom() {
     GO_DECLARE_LOCAL_SOUND_BUFFER(
       dstBuffer, NUM_CHANNELS, baseline.m_BufferSize)
 
-    fill_with_sine_wave(srcBuffer);
+    fillWithSineWave(srcBuffer);
     dstBuffer.FillWithSilence();
 
     // Opaque size: see getOpaqueSize().
@@ -333,8 +310,8 @@ void GOTestPerfSoundBufferMutable::TestPerfAddFrom() {
     GO_DECLARE_LOCAL_SOUND_BUFFER(
       dstBuffer, NUM_CHANNELS, baseline.m_BufferSize)
 
-    fill_with_sine_wave(srcBuffer);
-    fill_with_sine_wave(dstBuffer);
+    fillWithSineWave(srcBuffer);
+    fillWithSineWave(dstBuffer);
 
     // Opaque size: see getOpaqueSize().
     const unsigned nFrames = getOpaqueSize(baseline.m_BufferSize);
@@ -359,8 +336,8 @@ void GOTestPerfSoundBufferMutable::TestPerfAddFromWithCoefficient() {
     GO_DECLARE_LOCAL_SOUND_BUFFER(
       dstBuffer, NUM_CHANNELS, baseline.m_BufferSize)
 
-    fill_with_sine_wave(srcBuffer);
-    fill_with_sine_wave(dstBuffer);
+    fillWithSineWave(srcBuffer);
+    fillWithSineWave(dstBuffer);
 
     constexpr float coeff = 0.5f;
 
@@ -391,7 +368,7 @@ void GOTestPerfSoundBufferMutable::TestPerfCopyChannelFrom() {
     GO_DECLARE_LOCAL_SOUND_BUFFER(
       dstBuffer, NUM_CHANNELS, baseline.m_BufferSize)
 
-    fill_with_sine_wave(srcBuffer);
+    fillWithSineWave(srcBuffer);
     dstBuffer.FillWithSilence();
 
     // Opaque size: see getOpaqueSize().
@@ -416,8 +393,8 @@ void GOTestPerfSoundBufferMutable::TestPerfAddChannelFrom() {
     GO_DECLARE_LOCAL_SOUND_BUFFER(
       dstBuffer, NUM_CHANNELS, baseline.m_BufferSize)
 
-    fill_with_sine_wave(srcBuffer);
-    fill_with_sine_wave(dstBuffer);
+    fillWithSineWave(srcBuffer);
+    fillWithSineWave(dstBuffer);
 
     // Opaque size: see getOpaqueSize().
     const unsigned nFrames = getOpaqueSize(baseline.m_BufferSize);
@@ -441,8 +418,8 @@ void GOTestPerfSoundBufferMutable::TestPerfAddChannelFromWithCoefficient() {
     GO_DECLARE_LOCAL_SOUND_BUFFER(
       dstBuffer, NUM_CHANNELS, baseline.m_BufferSize)
 
-    fill_with_sine_wave(srcBuffer);
-    fill_with_sine_wave(dstBuffer);
+    fillWithSineWave(srcBuffer);
+    fillWithSineWave(dstBuffer);
 
     constexpr float coeff = 0.5f;
 
@@ -469,8 +446,8 @@ void GOTestPerfSoundBufferMutable::TestPerfAddChannelFromMonoRecipient() {
     GO_DECLARE_LOCAL_SOUND_BUFFER(srcMono, 1, baseline.m_BufferSize)
     GO_DECLARE_LOCAL_SOUND_BUFFER(dstMono, 1, baseline.m_BufferSize)
 
-    fill_with_sine_wave(srcBuffer);
-    fill_with_sine_wave(dstMono);
+    fillWithSineWave(srcBuffer);
+    fillWithSineWave(dstMono);
 
     constexpr float coeff = 0.5f;
 
@@ -501,8 +478,8 @@ void GOTestPerfSoundBufferMutable::TestPerfAddChannelFromMono() {
       srcBuffer, NUM_CHANNELS, baseline.m_BufferSize)
     GO_DECLARE_LOCAL_SOUND_BUFFER(dstMono, 1, baseline.m_BufferSize)
 
-    fill_with_sine_wave(srcBuffer);
-    fill_with_sine_wave(dstMono);
+    fillWithSineWave(srcBuffer);
+    fillWithSineWave(dstMono);
 
     // Opaque size: see getOpaqueSize().
     const unsigned nFrames = getOpaqueSize(baseline.m_BufferSize);
