@@ -8,9 +8,15 @@
 #ifndef GOTESTPERFSOUNDBUFFERBASE_H
 #define GOTESTPERFSOUNDBUFFERBASE_H
 
+#include <cassert>
+#include <cmath>
 #include <functional>
+#include <numbers>
 #include <string>
 #include <vector>
+
+#include "sound/buffer/GOSoundTypedBufferMutable.h"
+#include "sound/buffer/GOSoundTypedBufferPlanarMutable.h"
 
 #include "GOTest.h"
 
@@ -59,6 +65,59 @@ protected:
    * @return bufferSize, opaque to the optimizer at the call site
    */
   static unsigned getOpaqueSize(unsigned bufferSize);
+
+  /**
+   * Fills the items of one channel with a sine wave of amplitude 1. Each
+   * channel gets its own frequency.
+   *
+   * Integer items get almost only zeros, so repeated AddFrom() with coeff < 1
+   * does not leave their range.
+   *
+   * @param channelI the channel index, which sets the frequency
+   * @param nFrames the number of frames
+   * @param step the distance between the items of the neighbour frames, > 0
+   * @param outPData the first item of the channel
+   */
+  template <typename ItemType>
+  static void fillChannelWithSineWave(
+    unsigned channelI, unsigned nFrames, unsigned step, ItemType *outPData) {
+    assert(step > 0);
+    for (unsigned frameI = 0; frameI < nFrames; ++frameI) {
+      const double phase
+        = 2.0 * std::numbers::pi * 440.0 * (channelI + 1) * frameI / 48000.0;
+
+      *outPData = static_cast<ItemType>(std::sin(phase));
+      outPData += step;
+    }
+  }
+
+  /**
+   * Fills all the channels of an interleaved buffer, see
+   * fillChannelWithSineWave().
+   *
+   * @param outBuffer the buffer to fill
+   */
+  template <typename ItemType>
+  static void fillWithSineWave(GOSoundTypedBufferMutable<ItemType> &outBuffer) {
+    const unsigned nChannels = outBuffer.GetNChannels();
+    const unsigned nFrames = outBuffer.GetNFrames();
+
+    for (unsigned channelI = 0; channelI < nChannels; ++channelI)
+      fillChannelWithSineWave(
+        channelI, nFrames, nChannels, outBuffer.GetData() + channelI);
+  }
+
+  /** The same for a planar buffer. */
+  template <typename ItemType>
+  static void fillWithSineWave(
+    GOSoundTypedBufferPlanarMutable<ItemType> &outBuffer) {
+    const unsigned nFrames = outBuffer.GetNFrames();
+    const unsigned nChannels = outBuffer.GetNChannels();
+
+    for (unsigned channelI = 0; channelI < nChannels; ++channelI)
+      fillChannelWithSineWave(
+        channelI, nFrames, 1, outBuffer.GetChannelBuffer(channelI).GetData());
+  }
 
   /**
    * Number of frames processed by one measurement of a performance test. The
