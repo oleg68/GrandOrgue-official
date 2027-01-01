@@ -13,6 +13,8 @@
 #include <initializer_list>
 #include <span>
 
+#include "go_compiler.h"
+
 /**
  * The operations that modify a whole sound buffer: the common part of the
  * mutable interleaved and planar buffers.
@@ -100,37 +102,32 @@ public:
    * the source item and coeff is computed in float and converted back to it
    * with truncation toward zero.
    *
-   * @param srcBuffer Source buffer to add from
+   * @param srcBuffer Source buffer to add from; must not overlap this buffer
    * @param coeff Multiply source frames by this coefficient before adding
    */
   inline void AddFrom(const ReadOnlyBuffer &srcBuffer, float coeff) {
-    ReadOnlyBuffer::assertBuffersCompatible(*this, srcBuffer);
+    using Item = typename ReadOnlyBuffer::Item;
 
-    // Take the pointers into a register cache for better performance
-    const typename ReadOnlyBuffer::Item *__restrict pSrc = srcBuffer.GetData();
-    typename ReadOnlyBuffer::Item *__restrict pDst = GetData();
-
-    // The compiler should auto-vectorize this loop
-    for (unsigned i = ReadOnlyBuffer::GetNItems(); i; i--)
-      *pDst++ += *pSrc++ * coeff;
+    ReadOnlyBuffer::applyToItems(
+      srcBuffer,
+      [coeff](Item src, Item &ioDst)
+        GO_FORCE_INLINE_LAMBDA { ioDst += src * coeff; },
+      *this);
   }
 
   /**
    * Add audio data from another buffer.
    * Both buffers must have the same number of channels and frames.
    *
-   * @param srcBuffer Source buffer to add from
+   * @param srcBuffer Source buffer to add from; must not overlap this buffer
    */
   inline void AddFrom(const ReadOnlyBuffer &srcBuffer) {
-    ReadOnlyBuffer::assertBuffersCompatible(*this, srcBuffer);
+    using Item = typename ReadOnlyBuffer::Item;
 
-    // Take the pointers into a register cache for better performance
-    const typename ReadOnlyBuffer::Item *__restrict pSrc = srcBuffer.GetData();
-    typename ReadOnlyBuffer::Item *__restrict pDst = GetData();
-
-    // The compiler should auto-vectorize this loop
-    for (unsigned i = ReadOnlyBuffer::GetNItems(); i; i--)
-      *pDst++ += *pSrc++;
+    ReadOnlyBuffer::applyToItems(
+      srcBuffer,
+      [](Item src, Item &ioDst) GO_FORCE_INLINE_LAMBDA { ioDst += src; },
+      *this);
   }
 };
 

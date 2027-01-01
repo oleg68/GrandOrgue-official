@@ -12,13 +12,7 @@
 #include <cstdint>
 
 #include "GOSoundTypedBuffer.h"
-
-/*
- * Forward declaration instead of including GOSoundTypedBufferMonoMutable.h:
- * that header includes GOSoundTypedBufferMutable.h, which includes this one
- * (an include cycle). It is enough for the converting constructor below.
- */
-template <typename T> class GOSoundTypedBufferMonoMutable;
+#include "GOSoundTypedBufferIndexedBase.h"
 
 /**
  * Read-only, single-channel view of sound data - the read-only counterpart
@@ -35,6 +29,8 @@ template <typename T> class GOSoundTypedBufferMonoMutable;
  * The two mono types are siblings instead; a GOSoundTypedBufferMonoMutable
  * converts to this class implicitly.
  *
+ * In a mono buffer a frame is one item; operator[] gives it by the frame index.
+ *
  * A buffer that is only ever read from, even if the memory it wraps is
  * written elsewhere (e.g. by an external library through its own pointer,
  * as with a convolver's output block), should be typed as
@@ -46,10 +42,22 @@ template <typename T> class GOSoundTypedBufferMonoMutable;
  * @tparam T the type of one value (item), for example float
  */
 template <typename T>
-class GOSoundTypedBufferMono : public GOSoundTypedBuffer<T> {
+class GOSoundTypedBufferMono
+  : public GOSoundTypedBuffer<T>,
+    public GOSoundTypedBufferIndexedBase<GOSoundTypedBufferMono<T>, T> {
   using Base = GOSoundTypedBuffer<T>;
 
 public:
+  // The number of channels known at compile time
+  static constexpr unsigned N_CHANNELS = 1;
+
+  /**
+   * Hides the method of the root deliberately, so that the number of channels
+   * is a constant for the code that knows the buffer type.
+   * @return N_CHANNELS
+   */
+  constexpr unsigned GetNChannels() const { return N_CHANNELS; }
+
   /**
    * Constructor for a mono read-only buffer.
    * @param pData Pointer to nFrames sound items
@@ -60,14 +68,6 @@ public:
 
   inline GOSoundTypedBufferMono(const GOSoundTypedBufferMono &srcBuffer)
     = default;
-
-  /**
-   * Implicit conversion: a mutable mono buffer is also a read-only one.
-   * @param srcBuffer The mutable mono buffer to view; shares its data
-   */
-  inline GOSoundTypedBufferMono(
-    const GOSoundTypedBufferMonoMutable<T> &srcBuffer)
-    : Base(srcBuffer) {}
 
   /**
    * Views raw bytes as a read-only mono buffer of T items.
@@ -84,7 +84,7 @@ public:
 
 protected:
   // Subclasses may create an invalid instance and then call Assign
-  inline GOSoundTypedBufferMono() : Base() {}
+  inline GOSoundTypedBufferMono() : Base(nullptr, N_CHANNELS, 0) {}
 
 public:
   /**

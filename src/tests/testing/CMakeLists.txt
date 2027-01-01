@@ -26,8 +26,11 @@ set(go_tests
     sound/buffer/GOTestPerfSoundBufferBase.cpp
     sound/buffer/GOTestPerfSoundBufferMutable.cpp
     sound/buffer/GOTestPerfSoundBufferPlanarMutable.cpp
+    sound/buffer/GOTestPerfSoundBufferStereo.cpp
     sound/buffer/GOTestSoundBuffer.cpp
     sound/buffer/GOTestSoundBufferBase.cpp
+    sound/buffer/GOTestSoundBufferFixedManaged.cpp
+    sound/buffer/GOTestSoundBufferFixedMutable.cpp
     sound/buffer/GOTestSoundBufferLoopBase.cpp
     sound/buffer/GOTestSoundBufferManaged.cpp
     sound/buffer/GOTestSoundBufferMono.cpp
@@ -36,8 +39,17 @@ set(go_tests
     sound/buffer/GOTestSoundBufferPlanar.cpp
     sound/buffer/GOTestSoundBufferPlanarManaged.cpp
     sound/buffer/GOTestSoundBufferPlanarMutable.cpp
+    sound/buffer/GOTestSoundBufferStereo.cpp
+    sound/buffer/GOTestSoundBufferStereoMutable.cpp
+    sound/buffer/GOTestSoundFrameStereo.cpp
     sound/buffer/GOTestSoundTypedBuffer.cpp
+    sound/buffer/GOTestSoundTypedBufferFixedManaged.cpp
+    sound/buffer/GOTestSoundTypedBufferMono.cpp
     sound/buffer/GOTestSoundTypedBufferMonoLoopManaged.cpp
+    sound/buffer/GOTestSoundTypedBufferMonoMutable.cpp
+    sound/buffer/GOTestSoundTypedBufferStereo.cpp
+    sound/buffer/GOTestSoundTypedBufferStereoMutable.cpp
+    sound/buffer/GOTestSoundTypedFrameStereo.cpp
     sound/dsp-kernels/GOTestPerfSoundLinearFaderCore.cpp
     sound/dsp-kernels/GOTestPerfSoundResample.cpp
     sound/dsp-kernels/GOTestSoundConversions.cpp
