@@ -10,9 +10,8 @@
 
 #include <cassert>
 #include <cstdint>
-#include <type_traits>
 
-#include "GOSoundBufferBase.h"
+#include "GOSoundTypedBufferData.h"
 
 /**
  * Basic read-only class for manipulation with a memory buffer of sound data.
@@ -30,19 +29,9 @@
  *
  * @tparam T the type of one value (item), for example float
  */
-template <typename T> class GOSoundTypedBuffer : public GOSoundBufferBase {
-  static_assert(std::is_trivially_copyable_v<T>);
-
-public:
-  // The type of one sound value
-  using Item = T;
-
-  // The type of an element of the array where the buffer keeps the data
-  using StorageElement = T;
-
-private:
-  // Points to the memory buffer of nChannels * nFrames sound items
-  const T *p_data;
+template <typename T>
+class GOSoundTypedBuffer : public GOSoundTypedBufferData<T> {
+  using Base = GOSoundTypedBufferData<T>;
 
 public:
   /**
@@ -53,7 +42,7 @@ public:
    */
   inline GOSoundTypedBuffer(
     const T *pData, unsigned nChannels, unsigned nFrames)
-    : GOSoundBufferBase(nChannels, nFrames), p_data(pData) {}
+    : Base(pData, nChannels, nFrames) {}
 
   inline GOSoundTypedBuffer(const GOSoundTypedBuffer &srcBuffer) = default;
 
@@ -85,20 +74,11 @@ public:
       reinterpret_cast<const T *>(pBytes), nChannels, nFrames);
   }
 
-  /** @return Pointer to the first sound item */
-  inline const T *GetData() const { return p_data; }
+protected:
+  // Subclasses may create an invalid instance and then they may call Assign
+  inline GOSoundTypedBuffer() : Base() {}
 
-  /** @return true if the buffer has a non-empty shape and non-null data */
-  inline bool IsValid() const {
-    return m_NChannels > 0 && m_NFrames > 0 && p_data;
-  }
-
-  /**
-   * Get size of the buffer in bytes.
-   * @return Size in bytes (sizeof(T) * GetNItems())
-   */
-  inline unsigned GetNBytes() const { return sizeof(T) * GetNItems(); }
-
+public:
   /**
    * Calculate the index of a specific item in the buffer.
    * @param frameIndex Index of the frame from the beginning of the buffer
@@ -110,7 +90,7 @@ public:
     // For safety, we could add assertions here:
     // assert(frameIndex < m_NFrames);
     // assert(channelN < m_NChannels);
-    return getNItems(m_NChannels, frameIndex) + channelN;
+    return Base::getNItems(Base::m_NChannels, frameIndex) + channelN;
   }
 
   /**
@@ -122,20 +102,11 @@ public:
    */
   inline GOSoundTypedBuffer GetSubBuffer(
     unsigned firstFrameIndex, unsigned nFrames) const {
-    assert(firstFrameIndex + nFrames <= m_NFrames);
+    Base::AssertFrameRange(firstFrameIndex, nFrames);
     return GOSoundTypedBuffer(
-      p_data + GetItemIndex(firstFrameIndex), m_NChannels, nFrames);
-  }
-
-protected:
-  // Subclasses may create an invalid instance and then they may call Assign
-  inline GOSoundTypedBuffer() : p_data(nullptr) {}
-
-  // Some subclasses may switch to another memory buffer
-  inline void Assign(const T *pData, unsigned nChannels, unsigned nFrames) {
-    p_data = pData;
-    m_NChannels = nChannels;
-    m_NFrames = nFrames;
+      Base::GetData() + GetItemIndex(firstFrameIndex),
+      Base::m_NChannels,
+      nFrames);
   }
 };
 

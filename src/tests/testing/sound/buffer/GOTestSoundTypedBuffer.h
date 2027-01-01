@@ -12,11 +12,12 @@
 
 /**
  * Tests that the typed sound buffer templates are not tied to float: they are
- * instantiated with int16_t. All eight templates are explicitly instantiated
+ * instantiated with int16_t. All ten templates are explicitly instantiated
  * in the .cpp, so every member compiles for an integer item type. The values
  * are checked where the result depends on the item type or on the ownership:
- * fromBytes(), GetNBytes(), the typed local-buffer macros, GetSubBuffer() of
- * the mono buffers, and Resize()/move of the managed buffers.
+ * fromBytes(), GetNBytes(), GetItems(), FillWith(), the typed local-buffer
+ * macros, GetSubBuffer() of the mono buffers, and Resize()/move of the managed
+ * buffers.
  */
 class GOTestSoundTypedBuffer : public GOTest {
 private:
@@ -30,6 +31,7 @@ private:
   void TestManagedResizeAndMove();
   void TestNBytesAndMacros();
   void TestMonoSubBuffers();
+  void TestItems();
   void TestTypeTraits();
 
 public:
