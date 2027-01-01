@@ -10,6 +10,8 @@
 
 #include <cassert>
 
+#include "go_compiler.h"
+
 /**
  * The non-template root of all sound buffers, interleaved and planar. It knows
  * only the shape: the number of channels and frames. An item is a single value;
@@ -130,6 +132,73 @@ protected:
     const auto *pB = reinterpret_cast<const char *>(bufferB.GetData());
 
     assert(pA + bufferA.GetNBytes() <= pB || pB + bufferB.GetNBytes() <= pA);
+  }
+
+  /**
+   * Applies fApply(srcItem, ioDstItem) to all the pairs of items of two
+   * buffers of the same number of channels and frames. fApply modifies
+   * ioDstItem.
+   *
+   * It is not std::ranges::transform: the iterators of a span do not carry
+   * __restrict, so the compiler would check the overlap at run time.
+   * If fApply is not inlined before vectorisation, the loop is not vectorised.
+   *
+   * @param srcBuffer the source buffer
+   * @param fApply the operation on one pair of items
+   * @param ioDstBuffer the destination; must not overlap srcBuffer
+   */
+  template <typename SrcBufferType, typename FApply, typename DstBufferType>
+  static GO_FORCE_INLINE void applyToItems(
+    const SrcBufferType &srcBuffer, FApply fApply, DstBufferType &ioDstBuffer) {
+    assertBuffersCompatible(ioDstBuffer, srcBuffer);
+    assertBuffersDisjoint(ioDstBuffer, srcBuffer);
+
+    const auto *__restrict pSrc = srcBuffer.GetItems().data();
+
+    // The constness of a span is shallow: the items of a const std::span<Item>
+    // can be modified
+    const auto dstItems = ioDstBuffer.GetItems();
+    auto *__restrict pDst = dstItems.data();
+
+    for (unsigned i = dstItems.size(); i; i--)
+      fApply(*pSrc++, *pDst++);
+  }
+
+  /**
+   * The same as applyToItems() for one channel of each of two buffers of the
+   * same number of frames. Each stride is GetNChannels() of the buffer type,
+   * so it is a constant where the buffer type has N_CHANNELS.
+   *
+   * @param srcBuffer the source buffer
+   * @param srcChannelI the channel index in srcBuffer
+   * @param fApply the operation on one pair of items
+   * @param dstChannelI the channel index in ioDstBuffer
+   * @param ioDstBuffer the destination
+   */
+  template <typename SrcBufferType, typename FApply, typename DstBufferType>
+  static GO_FORCE_INLINE void applyToChannel(
+    const SrcBufferType &srcBuffer,
+    unsigned srcChannelI,
+    FApply fApply,
+    unsigned dstChannelI,
+    DstBufferType &ioDstBuffer) {
+    assertChannelsCompatible(ioDstBuffer, dstChannelI, srcBuffer, srcChannelI);
+
+    const unsigned nFrames = ioDstBuffer.GetNFrames();
+    const unsigned srcStride = srcBuffer.GetNChannels();
+    const unsigned dstStride = ioDstBuffer.GetNChannels();
+
+    // The buffers may share memory, but the items of different channels do not
+    const auto *__restrict pSrc = srcBuffer.GetItems().data() + srcChannelI;
+    auto *__restrict pDst = ioDstBuffer.GetItems().data() + dstChannelI;
+
+    // C++23 std::views::stride can express this loop, but its iterators do not
+    // carry __restrict either
+    for (unsigned i = nFrames; i; i--) {
+      fApply(*pSrc, *pDst);
+      pSrc += srcStride;
+      pDst += dstStride;
+    }
   }
 };
 

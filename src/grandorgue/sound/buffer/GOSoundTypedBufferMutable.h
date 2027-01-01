@@ -9,11 +9,13 @@
 #define GOSOUNDTYPEDBUFFERMUTABLE_H
 
 #include <cassert>
+#include <concepts>
 #include <cstdint>
 
 #include "GOSoundTypedBuffer.h"
 #include "GOSoundTypedBufferMono.h"
 #include "GOSoundTypedBufferMutableBase.h"
+#include "go_compiler.h"
 
 /**
  * Mutable version of GOSoundTypedBuffer that allows modification of the
@@ -81,19 +83,65 @@ public:
       nFrames);
   }
 
-private:
+protected:
   /**
-   * Asserts that a per-channel copy/add from srcBuffer into this buffer is
-   * valid.
-   * @param srcBuffer Source buffer
-   * @param srcChannel Source channel index (0-based)
-   * @param dstChannel Destination channel index (0-based) in this buffer
+   * Copies one channel of srcBuffer into one channel of ioDstBuffer. Both
+   * buffers keep their static types, so each stride may be a constant.
+   *
+   * @param srcBuffer the source buffer
+   * @param srcChannelI the channel index in srcBuffer
+   * @param dstChannelI the channel index in ioDstBuffer
+   * @param ioDstBuffer the destination with the same number of frames
    */
-  inline void AssertChannelCompatibilityWith(
-    const ReadOnlyBuffer &srcBuffer,
-    unsigned srcChannel,
-    unsigned dstChannel) const {
-    Base::assertChannelsCompatible(*this, dstChannel, srcBuffer, srcChannel);
+  template <typename SrcBufferType, typename DstBufferType>
+  static GO_FORCE_INLINE void copyChannel(
+    const SrcBufferType &srcBuffer,
+    unsigned srcChannelI,
+    unsigned dstChannelI,
+    DstBufferType &ioDstBuffer) {
+    Base::applyToChannel(
+      srcBuffer,
+      srcChannelI,
+      [](T src, T &outDst) GO_FORCE_INLINE_LAMBDA { outDst = src; },
+      dstChannelI,
+      ioDstBuffer);
+  }
+
+  /**
+   * The same as copyChannel(), but adds the source multiplied by coeff. For an
+   * integer T the sum is computed in float and converted back with truncation
+   * toward zero.
+   *
+   * @param coeff the multiplier of the source items
+   */
+  template <typename SrcBufferType, typename DstBufferType>
+  static GO_FORCE_INLINE void addChannel(
+    const SrcBufferType &srcBuffer,
+    unsigned srcChannelI,
+    float coeff,
+    unsigned dstChannelI,
+    DstBufferType &ioDstBuffer) {
+    Base::applyToChannel(
+      srcBuffer,
+      srcChannelI,
+      [coeff](T src, T &ioDst) GO_FORCE_INLINE_LAMBDA { ioDst += src * coeff; },
+      dstChannelI,
+      ioDstBuffer);
+  }
+
+  /** The same as addChannel() with coeff, but without the multiplication. */
+  template <typename SrcBufferType, typename DstBufferType>
+  static GO_FORCE_INLINE void addChannel(
+    const SrcBufferType &srcBuffer,
+    unsigned srcChannelI,
+    unsigned dstChannelI,
+    DstBufferType &ioDstBuffer) {
+    Base::applyToChannel(
+      srcBuffer,
+      srcChannelI,
+      [](T src, T &ioDst) GO_FORCE_INLINE_LAMBDA { ioDst += src; },
+      dstChannelI,
+      ioDstBuffer);
   }
 
 public:
@@ -104,38 +152,30 @@ public:
    * It is not implemented as a wrapper around the similar function with coeff=1
    * for better optimisation.
    *
+   * @tparam SrcBufferType the type of the source buffer
    * @param srcBuffer Source buffer to copy from
-   * @param srcChannel Source channel index (0-based)
-   * @param dstChannel Destination channel index (0-based)
+   * @param srcChannelI Source channel index (0-based)
+   * @param dstChannelI Destination channel index (0-based)
    */
+  template <typename SrcBufferType>
+  requires std::derived_from<SrcBufferType, GOSoundTypedBuffer<T>>
   inline void CopyChannelFrom(
-    const ReadOnlyBuffer &srcBuffer, unsigned srcChannel, unsigned dstChannel) {
-    AssertChannelCompatibilityWith(srcBuffer, srcChannel, dstChannel);
-
-    // Take the number and the pointers into a register cache for better
-    // performance
-    const T *__restrict pSrc = srcBuffer.GetData() + srcChannel;
-    T *__restrict pDst = Base::GetData() + dstChannel;
-    const unsigned srcNChannels = srcBuffer.GetNChannels();
-    const unsigned dstNChannels = Base::m_NChannels;
-
-    for (unsigned i = Base::m_NFrames; i; i--) {
-      *pDst = *pSrc;
-      pDst += dstNChannels;
-      pSrc += srcNChannels;
-    }
+    const SrcBufferType &srcBuffer,
+    unsigned srcChannelI,
+    unsigned dstChannelI) {
+    copyChannel(srcBuffer, srcChannelI, dstChannelI, *this);
   }
 
   /**
    * Copy audio data from a read-only mono buffer into one channel of this
    * buffer. Both buffers must have the same number of frames. A convenience
    * wrapper around the 3-argument CopyChannelFrom() above for a source that
-   * is statically known to have exactly one channel, so srcChannel is
+   * is statically known to have exactly one channel, so srcChannelI is
    * always 0.
    *
    * Deliberately named differently from CopyChannelFrom(): naming it
-   * CopyChannelFrom(mono, dstChannel) would collide with
-   * GOSoundTypedBufferMonoMutable::CopyChannelFrom(buffer, srcChannel), whose
+   * CopyChannelFrom(mono, dstChannelI) would collide with
+   * GOSoundTypedBufferMonoMutable::CopyChannelFrom(buffer, srcChannelI), whose
    * same-shaped 2-argument overload gives its second argument the opposite
    * meaning. Because that method hides this class's overloads by name on a
    * GOSoundTypedBufferMonoMutable receiver, the identical call text would
@@ -144,11 +184,11 @@ public:
    * GOSoundTypedBufferMonoMutable.
    *
    * @param srcBuffer Mono buffer to copy from
-   * @param dstChannel Destination channel index (0-based)
+   * @param dstChannelI Destination channel index (0-based)
    */
   inline void CopyChannelFromMono(
-    const GOSoundTypedBufferMono<T> &srcBuffer, unsigned dstChannel) {
-    CopyChannelFrom(srcBuffer, 0, dstChannel);
+    const GOSoundTypedBufferMono<T> &srcBuffer, unsigned dstChannelI) {
+    CopyChannelFrom(srcBuffer, 0, dstChannelI);
   }
 
   /**
@@ -159,30 +199,20 @@ public:
    * source item and coeff is computed in float and converted back to T with
    * truncation toward zero.
    *
+   * @tparam SrcBufferType the type of the source buffer
    * @param srcBuffer Source buffer to add from
-   * @param srcChannel Source channel index (0-based)
-   * @param dstChannel Destination channel index (0-based)
+   * @param srcChannelI Source channel index (0-based)
+   * @param dstChannelI Destination channel index (0-based)
    * @param coeff Multiply source frames by this coefficient before adding
    */
+  template <typename SrcBufferType>
+  requires std::derived_from<SrcBufferType, GOSoundTypedBuffer<T>>
   inline void AddChannelFrom(
-    const ReadOnlyBuffer &srcBuffer,
-    unsigned srcChannel,
-    unsigned dstChannel,
+    const SrcBufferType &srcBuffer,
+    unsigned srcChannelI,
+    unsigned dstChannelI,
     float coeff) {
-    AssertChannelCompatibilityWith(srcBuffer, srcChannel, dstChannel);
-
-    // Take the number and the pointers into a register cache for better
-    // performance
-    const T *__restrict pSrc = srcBuffer.GetData() + srcChannel;
-    T *__restrict pDst = Base::GetData() + dstChannel;
-    const unsigned srcNChannels = srcBuffer.GetNChannels();
-    const unsigned dstNChannels = Base::m_NChannels;
-
-    for (unsigned i = Base::m_NFrames; i; --i) {
-      *pDst += *pSrc * coeff;
-      pSrc += srcNChannels;
-      pDst += dstNChannels;
-    }
+    addChannel(srcBuffer, srcChannelI, coeff, dstChannelI, *this);
   }
 
   /**
@@ -192,26 +222,18 @@ public:
    * It is not implemented as a wrapper around the similar function with coeff=1
    * for better optimisation.
    *
+   * @tparam SrcBufferType the type of the source buffer
    * @param srcBuffer Source buffer to add from
-   * @param srcChannel Source channel index (0-based)
-   * @param dstChannel Destination channel index (0-based)
+   * @param srcChannelI Source channel index (0-based)
+   * @param dstChannelI Destination channel index (0-based)
    */
+  template <typename SrcBufferType>
+  requires std::derived_from<SrcBufferType, GOSoundTypedBuffer<T>>
   inline void AddChannelFrom(
-    const ReadOnlyBuffer &srcBuffer, unsigned srcChannel, unsigned dstChannel) {
-    AssertChannelCompatibilityWith(srcBuffer, srcChannel, dstChannel);
-
-    // Take the number and the pointers into a register cache for better
-    // performance
-    const T *__restrict pSrc = srcBuffer.GetData() + srcChannel;
-    T *__restrict pDst = Base::GetData() + dstChannel;
-    const unsigned srcNChannels = srcBuffer.GetNChannels();
-    const unsigned dstNChannels = Base::m_NChannels;
-
-    for (unsigned i = Base::m_NFrames; i; i--) {
-      *pDst += *pSrc;
-      pDst += dstNChannels;
-      pSrc += srcNChannels;
-    }
+    const SrcBufferType &srcBuffer,
+    unsigned srcChannelI,
+    unsigned dstChannelI) {
+    addChannel(srcBuffer, srcChannelI, dstChannelI, *this);
   }
 };
 

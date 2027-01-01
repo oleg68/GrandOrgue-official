@@ -9,38 +9,41 @@
 #define GOSOUNDTYPEDBUFFERMONOMUTABLE_H
 
 #include <cassert>
+#include <concepts>
 #include <cstdint>
 
 #include "GOSoundTypedBuffer.h"
+#include "GOSoundTypedBufferIndexedMutableBase.h"
+#include "GOSoundTypedBufferMono.h"
 #include "GOSoundTypedBufferMutable.h"
 
 /**
  * Specialized mutable buffer for mono operations.
  * Provides methods for working with single channel data.
  *
+ * In a mono buffer a frame is one item; operator[] gives it by the frame index.
+ *
  * @tparam T the type of one value (item), for example float
  */
 template <typename T>
-class GOSoundTypedBufferMonoMutable : public GOSoundTypedBufferMutable<T> {
+class GOSoundTypedBufferMonoMutable
+  : public GOSoundTypedBufferMutable<T>,
+    public GOSoundTypedBufferIndexedMutableBase<
+      GOSoundTypedBufferMonoMutable<T>,
+      T> {
   using Base = GOSoundTypedBufferMutable<T>;
-  using SrcBuffer = typename Base::ReadOnlyBuffer;
-
-private:
-  /**
-   * Check if this buffer is compatible with another buffer.
-   * For mono operations, we require same number of frames.
-   * @param otherBuffer The buffer to check against; must be valid and have
-   *   the same number of frames
-   */
-  inline void AssertCompatibleWith(const SrcBuffer &otherBuffer) const {
-    assert(Base::IsValid());
-    assert(otherBuffer.IsValid());
-    assert(otherBuffer.GetNFrames() == Base::GetNFrames());
-    // Mono buffer should have exactly 1 channel
-    assert(Base::GetNChannels() == 1);
-  }
 
 public:
+  // The read-only counterpart is mono too, so a managed mono buffer cannot be
+  // copied from a multi-channel one
+  using ReadOnlyBuffer = GOSoundTypedBufferMono<T>;
+
+  // The number of channels known at compile time
+  static constexpr unsigned N_CHANNELS = 1;
+
+  /** @return N_CHANNELS; see GOSoundTypedBufferMono::GetNChannels() */
+  constexpr unsigned GetNChannels() const { return N_CHANNELS; }
+
   /**
    * Constructor for a mono mutable buffer.
    * @param pData Pointer to nFrames sound items
@@ -69,7 +72,7 @@ public:
 
 protected:
   // Subclasses may create an invalid instance and then they may call Assign
-  inline GOSoundTypedBufferMonoMutable() : Base() {}
+  inline GOSoundTypedBufferMonoMutable() : Base(nullptr, N_CHANNELS, 0) {}
 
 public:
   /**
@@ -88,30 +91,33 @@ public:
       nFrames);
   }
 
-  /**
-   * Copy data from a specific channel of a multi-channel source buffer.
-   * This mono buffer must have the same number of frames as the source buffer.
-   * @param srcBuffer Source buffer to copy from
-   * @param srcChannel Channel number in source buffer to copy from (0-based)
-   */
-  inline void CopyChannelFrom(const SrcBuffer &srcBuffer, unsigned srcChannel) {
-    AssertCompatibleWith(srcBuffer);
-    assert(srcChannel < srcBuffer.GetNChannels());
-
-    Base::CopyChannelFrom(srcBuffer, srcChannel, 0);
+  /** A mutable mono buffer is also a read-only one; shares its data. */
+  inline operator ReadOnlyBuffer() const {
+    return ReadOnlyBuffer(Base::GetData(), Base::GetNFrames());
   }
 
   /**
-   * Add data from a specific channel of a multi-channel source buffer.
-   * This mono buffer must have the same number of frames as the source
-   * buffer.
-   * @param srcBuffer Source buffer to add from
-   * @param srcChannelI Channel index in source buffer to add from (0-based)
+   * Copies one channel of a source buffer with the same number of frames.
+   * @param srcBuffer Source buffer to copy from
+   * @param srcChannelI Channel index in srcBuffer (0-based)
    */
-  inline void AddChannelFrom(const SrcBuffer &srcBuffer, unsigned srcChannelI) {
-    Base::assertChannelsCompatible(*this, 0, srcBuffer, srcChannelI);
+  template <typename SrcBufferType>
+  requires std::derived_from<SrcBufferType, GOSoundTypedBuffer<T>>
+  inline void CopyChannelFrom(
+    const SrcBufferType &srcBuffer, unsigned srcChannelI) {
+    Base::copyChannel(srcBuffer, srcChannelI, 0, *this);
+  }
 
-    Base::AddChannelFrom(srcBuffer, srcChannelI, 0);
+  /**
+   * Adds one channel of a source buffer with the same number of frames.
+   * @param srcBuffer Source buffer to add from
+   * @param srcChannelI Channel index in srcBuffer (0-based)
+   */
+  template <typename SrcBufferType>
+  requires std::derived_from<SrcBufferType, GOSoundTypedBuffer<T>>
+  inline void AddChannelFrom(
+    const SrcBufferType &srcBuffer, unsigned srcChannelI) {
+    Base::addChannel(srcBuffer, srcChannelI, 0, *this);
   }
 };
 

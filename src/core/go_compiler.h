@@ -1,6 +1,6 @@
 /*
  * Copyright 2006 Milan Digital Audio LLC
- * Copyright 2009-2026 GrandOrgue contributors (see AUTHORS)
+ * Copyright 2009-2027 GrandOrgue contributors (see AUTHORS)
  * License GPL-2.0 or later
  * (https://www.gnu.org/licenses/old-licenses/gpl-2.0.html).
  */
@@ -17,6 +17,17 @@
 #define GO_FORCE_INLINE __forceinline
 #else
 #define GO_FORCE_INLINE inline __attribute__((always_inline))
+#endif
+
+/**
+ * The same as GO_FORCE_INLINE for a lambda, which cannot be declared inline.
+ * It is placed between the parameters and the body:
+ *   [](float src, float &ioDst) GO_FORCE_INLINE_LAMBDA { ioDst += src; }
+ */
+#if defined(_MSC_VER)
+#define GO_FORCE_INLINE_LAMBDA [[msvc::forceinline]]
+#else
+#define GO_FORCE_INLINE_LAMBDA __attribute__((always_inline))
 #endif
 
 #endif /* GO_COMPILER_H */
