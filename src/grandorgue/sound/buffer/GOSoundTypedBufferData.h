@@ -31,6 +31,16 @@ public:
   // The type of an element of the array where the buffer keeps the data
   using StorageElement = T;
 
+  /**
+   * @param shapeNChannels Number of channels
+   * @param shapeNFrames Number of frames
+   * @return The number of StorageElement that hold a buffer of this shape
+   */
+  static inline unsigned getNElements(
+    unsigned shapeNChannels, unsigned shapeNFrames) {
+    return getNItems(shapeNChannels, shapeNFrames);
+  }
+
 private:
   // Points to the memory buffer of nChannels * nFrames sound items
   const T *p_data;

@@ -51,7 +51,10 @@
 #include "testing/sound/GOTestSoundWindchestGroupTaskGrid.h"
 #include "testing/sound/buffer/GOTestPerfSoundBufferMutable.h"
 #include "testing/sound/buffer/GOTestPerfSoundBufferPlanarMutable.h"
+#include "testing/sound/buffer/GOTestPerfSoundBufferStereo.h"
 #include "testing/sound/buffer/GOTestSoundBuffer.h"
+#include "testing/sound/buffer/GOTestSoundBufferFixedManaged.h"
+#include "testing/sound/buffer/GOTestSoundBufferFixedMutable.h"
 #include "testing/sound/buffer/GOTestSoundBufferLoopBase.h"
 #include "testing/sound/buffer/GOTestSoundBufferManaged.h"
 #include "testing/sound/buffer/GOTestSoundBufferMono.h"
@@ -60,8 +63,17 @@
 #include "testing/sound/buffer/GOTestSoundBufferPlanar.h"
 #include "testing/sound/buffer/GOTestSoundBufferPlanarManaged.h"
 #include "testing/sound/buffer/GOTestSoundBufferPlanarMutable.h"
+#include "testing/sound/buffer/GOTestSoundBufferStereo.h"
+#include "testing/sound/buffer/GOTestSoundBufferStereoMutable.h"
+#include "testing/sound/buffer/GOTestSoundFrameStereo.h"
 #include "testing/sound/buffer/GOTestSoundTypedBuffer.h"
+#include "testing/sound/buffer/GOTestSoundTypedBufferFixedManaged.h"
+#include "testing/sound/buffer/GOTestSoundTypedBufferMono.h"
 #include "testing/sound/buffer/GOTestSoundTypedBufferMonoLoopManaged.h"
+#include "testing/sound/buffer/GOTestSoundTypedBufferMonoMutable.h"
+#include "testing/sound/buffer/GOTestSoundTypedBufferStereo.h"
+#include "testing/sound/buffer/GOTestSoundTypedBufferStereoMutable.h"
+#include "testing/sound/buffer/GOTestSoundTypedFrameStereo.h"
 #include "testing/sound/dsp-kernels/GOTestPerfSoundLinearFaderCore.h"
 #include "testing/sound/dsp-kernels/GOTestPerfSoundResample.h"
 #include "testing/sound/dsp-kernels/GOTestSoundConversions.h"
@@ -303,8 +315,20 @@ int main(int argc, char *argv[]) {
   GOTestSoundBufferLoopBase testSoundBufferLoopBase;
   GOTestSoundTypedBuffer testSoundTypedBuffer;
   GOTestSoundTypedBufferMonoLoopManaged testSoundTypedBufferMonoLoopManaged;
+  GOTestSoundBufferStereo testSoundBufferStereo;
+  GOTestSoundBufferStereoMutable testSoundBufferStereoMutable;
+  GOTestSoundBufferFixedManaged testSoundBufferFixedManaged;
+  GOTestSoundBufferFixedMutable testSoundBufferFixedMutable;
+  GOTestSoundFrameStereo testSoundFrameStereo;
+  GOTestSoundTypedBufferMono testSoundTypedBufferMono;
+  GOTestSoundTypedBufferMonoMutable testSoundTypedBufferMonoMutable;
+  GOTestSoundTypedBufferStereo testSoundTypedBufferStereo;
+  GOTestSoundTypedBufferStereoMutable testSoundTypedBufferStereoMutable;
+  GOTestSoundTypedBufferFixedManaged testSoundTypedBufferFixedManaged;
+  GOTestSoundTypedFrameStereo testSoundTypedFrameStereo;
   GOTestPerfSoundBufferMutable testPerfSoundBufferMutable;
   GOTestPerfSoundBufferPlanarMutable testPerfSoundBufferPlanarMutable;
+  GOTestPerfSoundBufferStereo testPerfSoundBufferStereo;
   GOTestSoundProcessingChain testSoundProcessingChain;
   GOTestSoundProcessorTyped testSoundProcessorTyped;
   GOTestSoundOrganEngine testSoundOrganEngine;

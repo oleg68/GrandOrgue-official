@@ -21,10 +21,11 @@
  * memory layouts. The read-only counterpart is
  * MutableBufferType::ReadOnlyBuffer.
  *
- * Not meant to be used directly - GOSoundTypedBufferManaged and
- * GOSoundTypedBufferPlanarManaged are the public names of its two
- * instantiations, and add the Rule-of-5 constructors/assignment operators
- * with layout-specific names in their own signatures.
+ * Not meant to be used directly - GOSoundTypedBufferManaged,
+ * GOSoundTypedBufferPlanarManaged and GOSoundTypedBufferFixedManagedBase
+ * (MutableBufferType is a FixedMutable or a MonoMutable) are its subclasses,
+ * and they add the Rule-of-5 constructors/assignment operators with their own
+ * signatures.
  *
  * @warning In real-time audio callbacks, heap allocation can cause latency
  * spikes. Use a stack-allocated buffer (GO_DECLARE_LOCAL_SOUND_BUFFER or
@@ -45,6 +46,15 @@ private:
   // when the instance is destroyed
   std::unique_ptr<StorageElement[]> o_data;
 
+  /**
+   * @return The pointer to the first item of the storage, as Assign() takes
+   *   it. The storage is an array of StorageElement, and each of them consists
+   *   of items only
+   */
+  inline typename MutableBufferType::Item *GetItemsData() const {
+    return reinterpret_cast<typename MutableBufferType::Item *>(o_data.get());
+  }
+
 protected:
   /**
    * Creates an empty invalid buffer. Resize() allocates its memory.
@@ -60,21 +70,19 @@ protected:
    * @param nFrames New number of frames per channel
    */
   void Resize(unsigned nChannels, unsigned nFrames) {
-    if (
-      nChannels != MutableBufferType::GetNChannels()
-      || nFrames != MutableBufferType::GetNFrames()) {
-      const unsigned newNItems
-        = MutableBufferType::getNItems(nChannels, nFrames);
+    const unsigned oldNElements = MutableBufferType::getNElements(
+      MutableBufferType::GetNChannels(), MutableBufferType::GetNFrames());
+    const unsigned newNElements
+      = MutableBufferType::getNElements(nChannels, nFrames);
 
-      // reallocate memory only if the size is changed
-      if (newNItems != MutableBufferType::GetNItems()) {
-        if (newNItems)
-          o_data = std::make_unique<StorageElement[]>(newNItems);
-        else
-          o_data.reset();
-      }
-      MutableBufferType::Assign(o_data.get(), nChannels, nFrames);
+    // reallocate memory only if the number of elements is changed
+    if (newNElements != oldNElements) {
+      if (newNElements)
+        o_data = std::make_unique<StorageElement[]>(newNElements);
+      else
+        o_data.reset();
     }
+    MutableBufferType::Assign(GetItemsData(), nChannels, nFrames);
   }
 
   /**
@@ -119,10 +127,10 @@ public:
 
     // Update this buffer from new o_data
     MutableBufferType::Assign(
-      o_data.get(), other.GetNChannels(), other.GetNFrames());
+      GetItemsData(), other.GetNChannels(), other.GetNFrames());
 
     // Update other buffer from new other.o_data
-    other.Assign(other.o_data.get(), oldChannels, oldFrames);
+    other.Assign(other.GetItemsData(), oldChannels, oldFrames);
   }
 };
 
