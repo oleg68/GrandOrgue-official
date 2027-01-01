@@ -1,6 +1,6 @@
 /*
  * Copyright 2006 Milan Digital Audio LLC
- * Copyright 2024-2026 GrandOrgue contributors (see AUTHORS)
+ * Copyright 2024-2027 GrandOrgue contributors (see AUTHORS)
  * License GPL-2.0 or later
  * (https://www.gnu.org/licenses/old-licenses/gpl-2.0.html).
  */
@@ -10,6 +10,7 @@
 #include <cmath>
 #include <iostream>
 
+#include "sound/buffer/GOSoundBuffer.h"
 #include "sound/buffer/GOSoundBufferMutable.h"
 
 #include "GOTestScope.h"
