@@ -31,6 +31,8 @@ private:
   void TestAddChannelFrom();
   void TestInvalidBuffer();
   void TestEdgeCases();
+  void TestIndexingAndConversion();
+  void TestCopyChannelFromStereo();
 
 public:
   std::string GetName() override { return TEST_NAME; }
